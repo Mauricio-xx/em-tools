@@ -61,6 +61,9 @@ class Cases(unittest.TestCase):
         self.assertEqual((ports[1]["positive"]["direction_deg"], ports[1]["negative"]["direction_deg"]), (270, 90))
 
     def test_circuitrf_stack_is_as_high_as_the_case(self):
+        with self.assertRaises(SystemExit):  # port 2 lies across a gap
+            circuitrf_run.files(self.case, self.dir, None, "pair")
+        self.case.ports = self.case.ports[:1]
         circuitrf_run.files(self.case, self.dir, None, "pair")
         rows = json.loads((self.dir / "tech/model.ctech").read_text())["Stackup"]["Layers"]
         total = sum(r["ThicknessDbu"] for r in rows if r["Name"] not in ("Backside", "AirBelow"))
@@ -101,7 +104,8 @@ class Numbers(unittest.TestCase):
         f = np.array([0.03, 1.4, 3.3, 6.3])
         self.assertIsNone(net._at(5, f, f))
         self.assertEqual(net._at(1.4, f, f), 1.4)
-        self.assertAlmostEqual(net._at(5.05, np.arange(1, 10.0), np.arange(1, 10.0)), 5.05)
+        self.assertIsNone(net._at(5.05, np.arange(1, 10.0), np.arange(1, 10.0)))
+        self.assertAlmostEqual(net._at(5.05, np.arange(1, 10.0, 0.5), np.arange(1, 10.0, 0.5)), 5.05)
 
 
 if __name__ == "__main__":

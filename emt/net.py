@@ -18,7 +18,7 @@ def _at(g, f, x):
     k = int(np.searchsorted(f, g))
     if 0 < k < len(f) and f[k] - f[k - 1] <= 0.12 * g:
         return float(np.interp(g, f, x))
-    return float(x[near]) if abs(f[near] - g) <= 0.015 * g else None
+    return None
 
 
 def _cross(f, x):
