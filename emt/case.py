@@ -85,7 +85,9 @@ def _frequencies(sweep):
 
 
 def _port(p, extent):
-    n, z0 = int(p["number"]), float(p.get("z0", 50))
+    n = int(p["number"])
+    if "z0" in p:
+        raise SystemExit(f"port {n}: z0 is not an option, every result is written at 50 ohm")
     if "layer" in p:
         x0, y0, x1, y1 = extent(p["layer"], p.get("datatype", 0), n)
     else:
@@ -96,9 +98,9 @@ def _port(p, extent):
         side = side if side[0] in "+-" else "+" + side
         other = {"+": "-", "-": "+"}[side[0]] + side[1]
         sides = {"-y": ((x0, y0), (x1, y0)), "+y": ((x0, y1), (x1, y1)), "-x": ((x0, y0), (x0, y1)), "+x": ((x1, y0), (x1, y1))}
-        return Port(n, "gap", p["metal"], p["metal"], sides[other], sides[side], z0)
+        return Port(n, "gap", p["metal"], p["metal"], sides[other], sides[side])
     middle = ((x0, (y0 + y1) / 2), (x1, (y0 + y1) / 2)) if x1 - x0 >= y1 - y0 else (((x0 + x1) / 2, y0), ((x0 + x1) / 2, y1))
-    return Port(n, "vertical", p["to"], p["from"], middle, None, z0)
+    return Port(n, "vertical", p["to"], p["from"], middle)
 
 
 def load(path):
@@ -131,12 +133,15 @@ def load(path):
 
     materials, dielectrics, layers = stackup_reader.read_substrate(str(stack), variable_overrides=raw.get("variables", {}))
     stacked = sorted(dielectrics.dielectrics, key=lambda d: d.zmin)
-    bottom = min(d.zmin for d in stacked if materials.get_by_name(d.material).eps > 1.01)
-    slabs = []
-    for d in stacked:
+    solid = [k for k, d in enumerate(stacked) if materials.get_by_name(d.material).eps > 1.01 or materials.get_by_name(d.material).sigma]
+    stacked = stacked[solid[0]:solid[-1] + 1]  # air above and below is added by each solver, air inside the stack stays
+    bottom, slabs = stacked[0].zmin, []
+    for below, d in zip([None, *stacked], stacked):
+        if below is not None and abs(d.zmin - below.zmax) > TOUCH:
+            raise SystemExit(f"{stack.name}: {below.name} and {d.name} overlap or leave a gap, which only Palace can solve")
+        if getattr(d, "gdsboundary", None) not in (None, ""):
+            raise SystemExit(f"{stack.name}: {d.name} covers only part of the chip, which only Palace can solve")
         m = materials.get_by_name(d.material)
-        if m.eps <= 1.01 and not (m.sigma or 0):
-            continue
         slabs.append((d.name, d.zmax - d.zmin, float(m.eps), float(m.tand or 0), float(m.sigma or 0)))
 
     metals, vias, sheets, bricks = {}, {}, [], []
@@ -175,11 +180,13 @@ def load(path):
     for v in list(vias.values()):
         below = [m for m in metals.values() if m.z - 3 * TOUCH <= v.z <= m.z + m.t + SHEET_LIFT + 3 * TOUCH]
         above = [m for m in metals.values() if m.z - 3 * TOUCH <= v.z + v.t <= m.z + m.t + 3 * TOUCH]
-        if not below or not above or below[-1].name == above[0].name:
+        lower = min(below, key=lambda m: min(abs(m.z + m.t - v.z), abs(m.z - v.z)), default=None)  # a MIM plate lies very near the metal below it
+        upper = min(above, key=lambda m: min(abs(m.z - v.z - v.t), abs(m.z + m.t - v.z - v.t)), default=None)
+        if not lower or not upper or lower is upper:
             notes.append(f"{v.name}: left out, no metal at one of its ends")
             del vias[v.name]
             continue
-        v.lower, v.upper = below[-1].name, above[0].name
+        v.lower, v.upper = lower.name, upper.name
     ports = sorted((_port(p, extent) for p in raw["port"]), key=lambda p: p.number)
     backside = raw.get("backside", "open")
     for p in ports:

@@ -12,10 +12,12 @@ def read(path):
 
 def _at(g, f, x):
     """x at the frequency g, None when the solved points around g are too far apart to read between them."""
-    k = int(np.searchsorted(f, g))
-    if 0 < k < len(f) and f[k] - f[k - 1] <= 0.4 * g:
-        return float(np.interp(g, f, x))
     near = int(np.argmin(abs(f - g)))
+    if abs(f[near] - g) <= 1e-3 * g:
+        return float(x[near])
+    k = int(np.searchsorted(f, g))
+    if 0 < k < len(f) and f[k] - f[k - 1] <= 0.12 * g:
+        return float(np.interp(g, f, x))
     return float(x[near]) if abs(f[near] - g) <= 0.015 * g else None
 
 
@@ -41,8 +43,10 @@ def curves(path, kind, pairs):
         out["C fF"], out["G uS"], out["Q"] = ys.imag / w * 1e15, ys.real * 1e6, ys.imag / ys.real
         return f, out
     v = np.zeros((len(pairs), n))
-    for k, (i, j) in enumerate(pairs):
-        v[k, i - 1], v[k, j - 1] = 1, -1
+    for k, pair in enumerate(pairs):  # (a,) is the port a alone, between its own two terminals
+        v[k, pair[0] - 1] = 1
+        if len(pair) == 2:
+            v[k, pair[1] - 1] = -1
     zz = np.einsum("ai,fij,bj->fab", v, z, v)
     for k in range(len(pairs)):
         t = "" if len(pairs) == 1 else str(k + 1)
@@ -73,21 +77,22 @@ def peaks(f, c):
 
 def table(files, kind, pairs, points):
     """Lines of text: the numbers of each file at the given frequencies, the first file being the reference."""
-    lines, ref, done = [], None, {}
+    lines, done = [], {}
     for label, path in files:
         f, c = curves(path, kind, pairs)
         done[label] = (f, c)
     names = list(next(iter(done.values()))[1])
+    base = next(iter(done))
+    lines.append(f"differences against {base}")
     for g in points:
         lines.append(f"\n{g:g} GHz" + "".join(f"{n:>22}" for n in names))
-        ref = None
+        ref = [_at(g, done[base][0], done[base][1][n]) for n in names]
         for label, (f, c) in done.items():
             v = [_at(g, f, c[n]) for n in names]
             if v[0] is None:
                 lines.append(f"  {label:<20} not solved near this frequency")
                 continue
-            ref = ref or (label, v)
-            cells = [f"{x:12.4g}" + (f" ({_change(x, r, n)})" if ref[0] != label else "") for x, r, n in zip(v, ref[1], names)]
+            cells = [f"{x:12.4g}" + (f" ({_change(x, r, n)})" if label != base and r is not None else "") for x, r, n in zip(v, ref, names)]
             lines.append(f"  {label:<20}" + "".join(f"{x:>22}" for x in cells))
     if kind == "inductor":
         lines.append("\nQ over the band")

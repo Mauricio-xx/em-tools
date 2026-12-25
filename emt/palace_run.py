@@ -51,19 +51,22 @@ def write(case, folder):
             cell.add(gdstk.rectangle((min(xa, xb), min(ya, yb)), (max(xa, xb) + w * (xa == xb), max(ya, yb) + w * (ya == yb)), layer=layer))
         where = (f'target_layername="{q["metal"]}", direction="{q["direction"]}"' if "metal" in q else
                  f'from_layername="{q["from"]}", to_layername="{q["to"]}", direction="Z"')
-        lines.append(f'ports.add_port(simulation_setup.simulation_port(portnumber={q["number"]}, voltage=1, port_Z0={q.get("z0", 50)}, '
+        lines.append(f'ports.add_port(simulation_setup.simulation_port(portnumber={q["number"]}, voltage=1, port_Z0=50, '
                      f'source_layernum={layer}, {where}))')
     lib.write_gds(str(folder / "model.gds"))
     f = case.freqs
-    side = p.get("boundary", ["ABC"] * 6)
-    if case.backside == "ground":
-        side = side[:4] + ["PEC"] + side[5:]
+    side, air = p.get("boundary", ["ABC"] * 6), p.get("air", 200.0)
+    if case.backside == "ground":  # the ideal ground lies on the back of the chip, without air between them
+        side, air = side[:4] + ["PEC"] + side[5:], [air] * 4 + [0, air]
+    upward = {case.metals[q.plus].z > (case.metals[q.minus].z if q.minus in case.metals else -1) for q in case.ports if q.kind == "vertical"}
+    if len(upward) > 1:
+        raise SystemExit("gds2palace gives every vertical port the same direction: in this case some have the plus side below and some above")
     settings = dict(unit=1e-6, purpose=[0], GdsFile=str(folder / "model.gds"), cellname=case.cell, SubstrateFile=str(case.stack),
                     variable_overrides=raw.get("variables", {}), preprocess_gds=True, merge_polygon_size=p.get("merge", 2.0),
                     fstart=float(f[0]) * 1e9, fstop=float(f[-1]) * 1e9, fstep=float(f[1] - f[0]) * 1e9 if len(f) > 1 else 1e9,
                     refined_cellsize=p.get("cell", 2.0), cells_per_wavelength=10, meshsize_max=p.get("largest", 100.0),
                     order=p.get("order", 2), adaptive_mesh_iterations=p.get("adapt", 0), boundary=side,
-                    margin=p.get("margin", 200.0), air_around=p.get("air", 200.0), conductor_model=p.get("metal", "solve_inside"),
+                    margin=p.get("margin", 200.0), air_around=air, conductor_model=p.get("metal", "solve_inside"),
                     fill_factor_correction=True, preview_only=False, no_preview=True, no_gui=True)
     script = folder / "model.py"
     script.write_text(TEMPLATE.format(case=case.path.name, settings="\n    " + ",\n    ".join(f"{k}={v!r}" for k, v in settings.items()),
@@ -96,12 +99,12 @@ def run(case, out, threads=4, **_):
                            env={**os.environ, "OMP_NUM_THREADS": "1"})
     if r.returncode:
         raise SystemExit(f"Palace failed, see {log}: {log.read_text()[-1500:]}")
-    collect(config.parent, out)
+    collect(case, config.parent, out)
     return dict(seconds=round(time.time() - start, 1), mesh=case.raw.get("palace", {}))
 
 
-def collect(folder, out):
-    """port-S.csv of a Palace run to Touchstone."""
+def collect(case, folder, out):
+    """port-S.csv of a Palace run to Touchstone at 50 ohm."""
     import csv
     import re
 
@@ -119,7 +122,11 @@ def collect(folder, out):
         if m:
             index.setdefault((int(m[2]), int(m[3])), {})[m[1]] = k
     n = max(i for i, _ in index)
+    if len(index) != n * n:
+        raise SystemExit(f"{table[-1]} has {len(index)} of {n * n} S-parameters: excite every port")
     s = np.zeros((len(body), n, n), complex)
     for (i, j), k in index.items():
         s[:, i - 1, j - 1] = 10 ** (body[:, k["|"]] / 20) * np.exp(1j * np.radians(body[:, k["arg("]]))
+    if n != len(case.ports):
+        raise SystemExit(f"{table[-1]} has {n} ports, the case has {len(case.ports)}")
     skrf.Network(f=body[:, 0], f_unit="GHz", s=s, z0=50).write_touchstone(str(out.with_suffix("")), form="ri")

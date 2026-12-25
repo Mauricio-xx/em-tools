@@ -3,18 +3,30 @@
 
 EMT_CPUS (4), EMT_MEMORY (16g) and EMT_IMAGE (em-tools) change the defaults.
 """
+import argparse
 import os
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
 
+try:
+    import tomllib
+except ModuleNotFoundError:
+    sys.exit("emt needs Python 3.11 or newer")
+
 args = sys.argv[1:]
-if len(args) < 2 or args[0].startswith("-"):
+if len(args) < 2 or args[0].startswith("-") or {"-h", "--help"} & set(args):
     sys.exit(subprocess.run(["docker", "run", "--rm", os.environ.get("EMT_IMAGE", "em-tools"), *(args or ["--help"])]).returncode)
+if args[1].startswith("-") or (args[0] == "import" and (len(args) < 3 or args[2].startswith("-"))):
+    sys.exit("usage: emt COMMAND CASE.toml [options], emt import CASE.toml FOLDER")
+find = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+find.add_argument("--out", default="out")
+where, args = find.parse_known_args(args)
 case = Path(args[1]).resolve()
+if not case.is_file():
+    sys.exit(f"not found: {case}")
 raw = tomllib.loads(case.read_text())
-out = Path(args[args.index("--out") + 1] if "--out" in args else "out").resolve()
+out = Path(where.out).resolve()
 out.mkdir(parents=True, exist_ok=True)
 cache = Path.home() / ".cache/em-tools"
 cache.mkdir(parents=True, exist_ok=True)
@@ -36,8 +48,5 @@ for x in sorted(read):
     cmd += ["-v", f"{x}:{x}:ro"]
 cmd += ["-v", f"{out}:{out}", "-v", f"{cache}:/cache", "-w", str(out)]
 rest = [str(case) if k == 1 else a for k, a in enumerate(args)]
-if "--out" in rest:
-    rest[rest.index("--out") + 1] = str(out)
-else:
-    rest += ["--out", str(out)]
-sys.exit(subprocess.run([*cmd, os.environ.get("EMT_IMAGE", "em-tools"), *rest]).returncode)
+rest += ["--out", str(out)]
+os.execvp("docker", [*cmd, os.environ.get("EMT_IMAGE", "em-tools"), *rest])  # so that a stop signal reaches docker

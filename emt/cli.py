@@ -12,6 +12,8 @@ from . import net
 
 TOOLS = {"mom25d": "mom25d_run", "rustems": "rustems_run", "circuitrf": "circuitrf_run", "palace": "palace_run"}
 
+USES = {"mom25d": {"mesh", "edge", "cell", "sheets"}, "rustems": {"edge"}, "circuitrf": {"across"}, "palace": set()}
+
 
 def describe(c):
     height = sum(s[1] for s in c.slabs)
@@ -35,7 +37,9 @@ def show(c, out):
     files = [(a, b) for a, b in files if b.exists()]
     if not files:
         raise SystemExit("nothing solved yet and no reference in the case")
-    pairs = c.raw.get("pairs", [[1, 2]])
+    files.sort(key=lambda x: x[0] not in c.raw.get("reference", {}) and x[0] != "palace")  # then Palace, before the 2.5D tools
+    gaps = c.raw.get("kind", "inductor") != "line" and all(p.kind == "gap" for p in c.ports)
+    pairs = c.raw.get("pairs", [[p.number] for p in c.ports] if gaps else [[1, 2]])
     points = c.raw.get("compare", [float(c.freqs[0])])
     text = net.table(files, c.raw.get("kind", "inductor"), pairs, points)
     (out / "compare.txt").write_text(text + "\n")
@@ -57,6 +61,7 @@ def main():
             s.add_argument("--edge", type=float, help="um: mom25d cell across the metal edge, RustEMS longest element")
             s.add_argument("--cell", type=float, help="um: mom25d cell inside the metal")
             s.add_argument("--sheets", type=int, help="mom25d sheets per thick metal")
+            s.add_argument("--across", type=int, help="circuitRF cells across a conductor")
             s.add_argument("--points", type=int, help="number of frequencies, instead of the number in the case")
             s.add_argument("--tag", default="", help="added to the result name")
         if name == "import":
@@ -70,14 +75,18 @@ def main():
     if a.do == "run":
         if a.points:
             c.freqs = np.linspace(c.freqs[0], c.freqs[-1], a.points)
+        given = {k: getattr(a, k) for k in sorted(set().union(*USES.values())) if getattr(a, k) is not None}
         for tool in a.tool.split(","):
             if tool not in TOOLS:
                 raise SystemExit(f"unknown tool {tool}, known: {', '.join(TOOLS)}")
+            if set(given) - USES[tool]:
+                raise SystemExit(f"{tool} does not use --{', --'.join(sorted(set(given) - USES[tool]))}")
+        for tool in a.tool.split(","):
             name = tool + (f"_{a.tag}" if a.tag else "")
             result = out / f"{name}.s{len(c.ports)}p"
             print(f"\n{name} ...", flush=True)
             info = importlib.import_module("." + TOOLS[tool], __package__).run(
-                c, result, mesh=a.mesh, edge=a.edge, cell=a.cell, sheets=a.sheets, threads=threads)
+                c, result, threads=threads, **given)
             info["commit"] = os.environ.get("EMT_" + tool.upper(), "unknown")
             (out / f"{name}.json").write_text(json.dumps(info, indent=1, default=str) + "\n")
             print(f"{name}: {json.dumps(info, default=str)}", flush=True)
@@ -88,7 +97,7 @@ def main():
     elif a.do == "import":
         from . import palace_run
 
-        palace_run.collect(a.folder, out / f"palace.s{len(c.ports)}p")
+        palace_run.collect(c, a.folder, out / f"palace.s{len(c.ports)}p")
     if a.do in ("run", "compare", "import"):
         print(show(c, out))
 

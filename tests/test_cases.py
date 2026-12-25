@@ -66,6 +66,19 @@ class Cases(unittest.TestCase):
         total = sum(r["ThicknessDbu"] for r in rows if r["Name"] not in ("Backside", "AirBelow"))
         self.assertAlmostEqual(total / 1000, 200.0, 2)
 
+    def test_via_beside_a_mim_starts_at_the_metal_below(self):
+        lib = gdstk.Library()
+        top = lib.new_cell("A")
+        for layer in (67, 36, 129, 125, 126, 250):
+            top.add(gdstk.rectangle((0, 0), (10, 10), layer=layer))
+        lib.write_gds(self.dir / "m.gds")
+        (self.dir / "m.toml").write_text(CASE.split("[[add]]")[0].replace("a.gds", "m.gds")
+                                         + '[[port]]\nnumber = 1\nsegment = [[0, 5], [5, 5]]\nfrom = "SUBGND"\nto = "TopMetal1"\n')
+        c = case.load(self.dir / "m.toml")
+        self.assertIn("MIM", c.metals)
+        self.assertEqual((c.vias["TopVia1"].lower, c.vias["TopVia1"].upper), ("Metal5", "TopMetal1"))
+        self.assertEqual(c.vias["Vmim"].lower, "MIM")
+
 
 class Numbers(unittest.TestCase):
     def test_series_branch(self):

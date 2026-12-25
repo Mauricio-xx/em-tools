@@ -10,15 +10,21 @@ repository has the tested accuracy of each tool; read its tables before trusting
 
 ## Which tool
 
-- Coil, transformer or line on SG13G2 or a similar flat stack, many variants: **mom25d**, mesh `normal`. Seconds to a minute.
+- Coil, transformer or line on SG13G2 or a similar flat stack, many variants: **mom25d**, mesh `normal`, or `fine` for traces
+  of a few um. Seconds to a minute.
 - The variant that goes to layout, and any structure type not in the README tables: **Palace** with solid metal.
-- MIM capacitor: the plate formula or Palace. No 2.5D tool here gets it right (mom25d is 28 % low on its finest mesh, RustEMS 95 %).
-- Coupling between pads through the silicon: **mom25d**, within 3 % in C and 7 % in G of Palace from 0.1 to 1 GHz on one pair of pads.
-- RustEMS: a second opinion on simple narrow coils and lines. It has given wrong answers without a warning.
+- MIM capacitor: the plate formula or Palace. No 2.5D tool here gets it right (against the plate formula mom25d is 28 % low on its
+  `film` mesh, RustEMS 95 %).
+- Coupling between pads through the silicon: **mom25d**, within 4 % in C and 8 % in G of Palace from 0.1 to 1 GHz on one pair of pads.
+- RustEMS: only a second opinion. It was right on a line and on a small two-turn coil, wrong without a warning on the 6 nH coil and
+  the MIM, and it refused the transformer.
 - circuitRF: when its editor or its circuit simulator is wanted. Its field solver is much slower here.
 - Metal that follows the topography, bumps, bond wires, thick 3D parts: Palace or openEMS, not a 2.5D tool.
 
 ## Run
+
+The commands run from the repository, two folders above the real path of this file:
+`cd "$(dirname "$(readlink -f ~/.claude/skills/em-tools/SKILL.md)")/../.."`. Cases can be anywhere; give `--out` to keep results with them.
 
 ```
 bin/emt check case.toml                      # always first: heights, vias and ports as the solvers will see them

@@ -19,7 +19,7 @@ def _dbu(x):
     return int(round(x * NM))
 
 
-def files(case, folder, edge, edges):
+def files(case, folder, across, edges):
     """edges: ports at the end of a feed ("edge") or the pair of metals of the case ("pair")."""
     metals = sorted(case.metals.values(), key=lambda m: m.z)
     entry = lambda kind, name, t, **k: dict(dict(Kind=kind, Name=name, ThicknessDbu=_dbu(t), Epsr=1, TanD=0, Mur=1, SigmaSm=0,
@@ -61,18 +61,11 @@ def files(case, folder, edge, edges):
     for p in case.ports:
         (xa, ya), (xb, yb) = p.line
         x, y, metal = (xa + xb) / 2, (ya + yb) / 2, case.metals[p.plus]
-        if p.kind == "gap":  # its gap port is a cut in a strip, so the gap is closed with a strip
-            (xc, yc), (xd, yd) = p.minus_line
-            extra.append((metal, box(min(xa, xc) - 0.01, min(ya, yc) - 0.01, max(xb, xd) + 0.01, max(yb, yd) + 0.01)))
-            u, v = (xc + xd) / 2 - x, (yc + yd) / 2 - y
-            turn = ("R180" if u > 0 else "R0") if abs(u) > abs(v) else ("R270" if v > 0 else "R90")
-            x, y = x + u / 2, y + v / 2
-            notes.append(f"port {p.number}: gap closed with a strip and cut in its middle")
+        if p.kind == "gap":  # its gap port read as a short on the case `silicon`, where the other three tools agree
+            raise SystemExit(f"port {p.number}: a port across a gap is not supported with circuitRF here")
         label = dict({"$type": "Label"}, X=_dbu(x), Y=_dbu(y), Text=str(p.number), Height=5000, Rotation="R0", IsPort=True, Style="Regular",
                      PortLayer=_key(metal.layer), Layer=_key(metal.layer))
-        if p.kind == "gap":
-            label.update(PortKind="InternalDeltaGap", PortDirection=turn)
-        elif edges == "pair":
+        if edges == "pair":
             c = metal.shape.centroid  # a little inside the metal, away from its end
             step = VIA / 2 + 0.5
             horizontal = abs(xb - xa) >= abs(yb - ya)
@@ -104,7 +97,7 @@ def files(case, folder, edge, edges):
                  Frequency=dict(StartExpr=repr(float(f[0])), StopExpr=repr(float(f[-1])), StepExpr="", NumPoints=len(f), Mode="PointCount",
                                 Kind="Linear", StartUnit="GHz", StopUnit="GHz", StepUnit="Hz"),
                  DispersionCorrection=True, ThickMetalLayers=[m.name for m in metals if m.name not in grounds], ConductorThicknessCorrection=True, SimdFactor=True,
-                 PlanarMesh=dict(Auto=True, CellsPerWavelength=20, EdgeMesh=True, MinCellsAcrossConductor=int(edge or 2)))
+                 PlanarMesh=dict(Auto=True, CellsPerWavelength=20, EdgeMesh=True, MinCellsAcrossConductor=across or 2))
     for name, data in ((".cws", dict(FormatVersion=2, DefaultTechRef="tech/model.ctech", LibraryRefs=[], KnownFiles=[])),
                        ("tech/model.ctech", tech), ("model/.ccell", dict(FormatVersion=1, Parameters=[], IsTestBench=False, Terminals=[], NumPorts=0)),
                        ("model/layout/model.clay", dict(FormatVersion=1, DbuPerMicron=NM, DisplayUnit="Um", SnapDbu=5, AngleMode="AnyAngle", Shapes=shapes)),
@@ -115,14 +108,14 @@ def files(case, folder, edge, edges):
     return folder / "model/em/model.cem", notes
 
 
-def run(case, out, edge=None, threads=4, **_):
+def run(case, out, across=None, threads=4, **_):
     folder = out.parent / "circuitrf"
-    cem, notes = files(case, folder, edge, case.raw.get("circuitrf", {}).get("ports", "pair"))
+    cem, notes = files(case, folder, across, case.raw.get("circuitrf", {}).get("ports", "pair"))
     start = time.time()
     with (folder / "log.txt").open("w") as log:  # written as it runs: a point can take minutes
         r = subprocess.run(["circuitrf", "em", str(cem), "-o", str(out), "--workspace", str(folder / ".cws")], stdout=log, stderr=log)
     text = (folder / "log.txt").read_text()
     if r.returncode or not out.exists():
         raise SystemExit(f"circuitRF failed: {text[-2500:]}")
-    found = re.search(r"([\d ,.]+) unknowns", text)
-    return dict(seconds=round(time.time() - start, 1), unknowns=found[1].strip() if found else None, mesh=dict(cells_across=int(edge or 2)), notes=notes)
+    found = re.search(r"(\d[\d,]*) unknowns", text)
+    return dict(seconds=round(time.time() - start, 1), unknowns=found[1].strip() if found else None, mesh=dict(cells_across=across or 2), notes=notes)

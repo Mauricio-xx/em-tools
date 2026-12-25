@@ -24,4 +24,5 @@ to = "TopMetal1"
 
 [reference]
 measured = "fetched/l6n2/ihp.s2p"
-palace_author = "fetched/l6n2/palace.s2p"
+palace_planar = "fetched/l6n2/palace_planar.s2p"  # author's run on the flat stack of this case
+palace_conformal = "fetched/l6n2/palace.s2p"  # author's run with the real passivation
