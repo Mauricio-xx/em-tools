@@ -44,14 +44,69 @@ Every row was run with this repository at the versions above on 4 cores, except 
 limits were fixed before the first run: L within 5 % up to half the resonance, peak Q within 15 %, resonance within 10 %, S21 within
 0.1 dB plus 10 % of the loss, phase within 3 %, k within 0.03. **Bold** is outside its limit.
 
-@@TABLES@@
+Coils and transformer. L is read at half the resonance.
 
-circuitRF did not finish one frequency of `l6n2` in 15 minutes or of `l2n0` in 10, and refuses `transformer` in 16 GB
+| Case and reference | Result | Time | L | Peak Q | Resonance |
+|---|---|---|---|---|---|
+| `l6n2`, coil, against the measurement: Q 15.96 at 4.8 GHz, resonance 11.1 GHz | Palace, author's run, flat stack as here | | **+7.9 %** | -6.3 % | -9.4 % |
+| | Palace, author's run, real passivation | | +1.9 % | -2.2 % | -2.1 % |
+| | mom25d normal | 5 s | +4.1 % | -2.2 % | -4.3 % |
+| | mom25d fine | 11 s | **+5.4 %** | -5.0 % | -5.9 % |
+| | mom25d fast | 3 s | **+5.4 %** | +6.6 % | -6.7 % |
+| | RustEMS | 15 s | **-21.5 %** | **-33.7 %** | **none found** |
+| `l2n0`, coil, against the measurement: Q 23.5 at 9.0 GHz, resonance 25.5 GHz | mom25d normal | 4 s | **+5.2 %** | -3.8 % | -4.8 % |
+| | mom25d fine | 5 s | **+5.4 %** | -8.3 % | -5.1 % |
+| | mom25d fast | 2 s | **+7.5 %** | +13.6 % | -7.6 % |
+| | RustEMS | 11 s | +2.4 % | -3.3 % | -1.9 % |
+| `transformer`, 2.5 um traces, against Palace (author's run): Q 9.6 and 9.6, resonance 48.4 GHz | mom25d normal | 2 s | +0.7, +0.9 % | **+15.3, +17.5 %** | +4.0, +4.0 % |
+| | mom25d fine | 4 s | +0.9, +0.8 % | +8.3, +9.4 % | +3.0, +3.0 % |
+| | mom25d fast | 1 s | +1.6, +2.8 % | **+27.0, +24.7 %** | -0.7, -0.7 % |
+| | RustEMS | | refused | | |
+
+The coupling k of the transformer is within 0.016 up to 30 GHz on every mesh. A flat stack leaves out the valleys of the
+passivation between the traces, which is worth several percent in L and resonance on `l6n2`: compare its two Palace rows.
+
+Line, `line880`, 880 um of TopMetal2 over Metal1, against the measurement:
+
+| Result | Time | S21 at 10, 30, 60 GHz | Phase at 10, 30, 60 GHz | Largest phase error, 2 to 60 GHz |
+|---|---|---|---|---|
+| measured | | -0.28, -0.35, -0.66 dB | -20.3, -59.6, -118.6 deg | |
+| Palace, reference suite's run | | -0.24, -0.34, -0.51 dB | -20.4, -60.2, -119.4 deg | 1.6 % |
+| mom25d normal | 3 s | -0.25, -0.31, -0.55 dB | -20.8, -61.5, -122.2 deg | **3.8 %** |
+| mom25d fine | 3 s | -0.25, -0.32, -0.57 dB | -20.9, -61.7, -122.6 deg | **4.1 %** |
+| mom25d fast | 2 s | -0.22, -0.32, -0.62 dB | -20.9, -62.1, -123.1 deg | **4.6 %** |
+| RustEMS | 7 s | -0.25, -0.35, -0.58 dB | -20.5, -60.6, -120.3 deg | 2.3 % |
+| circuitRF, only 2 and 60 GHz | 85 s | -, -, -0.50 dB | -, -, -121.8 deg | 2.7 % |
+
+S21 is within its limit in these rows from 2 to 60 GHz. S11 at 60 GHz reads 5 dB above the measurement with mom25d and Palace and
+10 dB above with RustEMS, all below -22 dB.
+
+Coupling through the silicon, `silicon`: two 100 x 100 um Metal1 pads 100 um apart. There is no measurement, only methods
+against each other, so no limit applies:
+
+| Result | Time | C at 0.1, 0.2, 1 GHz | G at 0.1, 0.2, 1 GHz | Against Palace |
+|---|---|---|---|---|
+| Palace, this kit | 33 s | 173, 123, 31.1 fF | 42.4, 112.5, 256 uS | |
+| mom25d normal | 2 s | 167, 121, 30.3 fF | 39.2, 106.8, 253 uS | C -1 to -3 %, G -1 to -8 % |
+| mom25d fine | 2 s | 168, 122, 30.4 fF | 39.4, 107.2, 253 uS | C -1 to -3 %, G -1 to -7 % |
+| RustEMS | 1 s | 192, 137, 34.7 fF | 46.4, 124.0, 289 uS | C +11 to +12 %, G +9 to +13 % |
+
+MIM capacitor, `mim`, 30 x 15 um, at 1 GHz. The plate formula gives 672 fF. Palace was run on one mesh only. **No 2.5D tool is
+usable here:**
+
+| Result | Time | C |
+|---|---|---|
+| Palace, this kit | 36 s | 714 fF |
+| mom25d, `film` mesh | 4 s | 486 fF |
+| mom25d fast | 2 s | 417 fF |
+| RustEMS | 1 s | 36 fF |
+
+circuitRF is right on the line but slow: about 40 s a frequency there. It did not finish one frequency of `l6n2` in 15 minutes or of `l2n0` in 10, and refuses `transformer` in 16 GB
 (30,031 unknowns). In our set-up a port across a gap read as a short, so em-tools does not offer that port for circuitRF.
 
 ## Known problems
 
-- On `l6n2` and `l2n0` the capacitance to ground is @@CGND@@ below the measurement with every solver run. Most of it comes from
+- On `l6n2` and `l2n0` the capacitance to ground is 20 to 45 % below the measurement with every solver run. Most of it comes from
   the small ideal ground plate drawn in these cases: the
   [study of the author](https://github.com/VolkerMuehlhaus/gds2palace_ihp_sg13g2/tree/main/more_examples/measured_vs_simulated/more_accurate_models_L6n2_v5)
   goes from 39 % to 13 % with a ground as large as the test frame. Draw the real ground if you need this number.

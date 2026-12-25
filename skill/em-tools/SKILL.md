@@ -18,7 +18,7 @@ repository has the tested accuracy of each tool; read its tables before trusting
 - Coupling between pads through the silicon: **mom25d**, within 4 % in C and 8 % in G of Palace from 0.1 to 1 GHz on one pair of pads.
 - RustEMS: only a second opinion. It was right on a line and on a small two-turn coil, wrong without a warning on the 6 nH coil and
   the MIM, and it refused the transformer.
-- circuitRF: when its editor or its circuit simulator is wanted. Its field solver is much slower here.
+- circuitRF: when its editor or its circuit simulator is wanted. Right on a line, but about 40 s a frequency there and too slow for coils.
 - Metal that follows the topography, bumps, bond wires, thick 3D parts: Palace or openEMS, not a 2.5D tool.
 
 ## Run
