@@ -1,0 +1,45 @@
+# Transformer with a centre tap for 30 GHz, IHP SG13G2 (gds2palace mesh study). Reference: the author's Palace
+# run with solid metal, 1 um mesh. Not measured.
+kind = "inductor"
+gds = "fetched/transformer/layout.gds"
+stack = "gds2palace:SG13G2_FEM_200um.xml"
+pairs = [[1, 2], [4, 5]]
+compare = [2, 10, 30]
+
+[sweep]
+start = 2
+stop = 60
+points = 30
+
+[[port]]
+number = 1
+layer = 201
+from = "Metal3"
+to = "TopMetal1"
+
+[[port]]
+number = 2
+layer = 202
+from = "Metal3"
+to = "TopMetal1"
+
+[[port]]
+number = 3
+layer = 203
+from = "Metal3"
+to = "Metal5"
+
+[[port]]
+number = 4
+layer = 204
+from = "Metal3"
+to = "TopMetal2"
+
+[[port]]
+number = 5
+layer = 205
+from = "Metal3"
+to = "TopMetal2"
+
+[reference]
+palace_author = "fetched/transformer/palace.s5p"

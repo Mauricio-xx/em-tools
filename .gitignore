@@ -1,0 +1,6 @@
+/local/
+/SESSION_LOG.md
+__pycache__/
+*.pyc
+/out/
+/cases/fetched/

@@ -1,0 +1,31 @@
+# Measured inductor: 2 turns, about 2 nH, IHP SG13G2 (IHP Open PDK, openEMS test case), two dies.
+# The drawing has no ground: a strip of ideal ground is added below the ends of the feeds, as in the L6n2 study.
+kind = "inductor"
+gds = "fetched/l2n0/layout.gds"
+stack = "gds2palace:SG13G2_FEM_200um.xml"
+compare = [1, 5, 10, 20]
+
+[sweep]
+start = 1
+stop = 30
+points = 30
+
+[[add]]
+layer = 250
+rect = [-128, -66, 128, 2]
+
+[[port]]
+number = 1
+segment = [[-34.2, 0], [-22.2, 0]]
+from = "SUBGND"
+to = "TopMetal1"
+
+[[port]]
+number = 2
+segment = [[22.2, 0], [34.2, 0]]
+from = "SUBGND"
+to = "TopMetal1"
+
+[reference]
+measured_x2y7 = "fetched/l2n0/die_x2y7.s2p"
+measured_x5y8 = "fetched/l2n0/die_x5y8.s2p"

@@ -1,0 +1,24 @@
+# Coupling between two pads through the conducting silicon at low frequency, drawn by make_silicon.py. No measurement:
+# the reference is Palace run by this kit. The oxide below the pads is in series with the resistance of the silicon.
+kind = "capacitor"
+gds = "silicon.gds"
+stack = "gds2palace:SG13G2_FEM_200um.xml"
+pairs = [[1]]
+compare = [0.1, 0.2, 1]
+
+[sweep]
+start = 0.1
+stop = 1
+points = 10
+
+[[port]]
+number = 1
+layer = 201
+metal = "Metal1"
+direction = "x"
+
+[palace]
+cell = 5
+largest = 80
+margin = 300
+air = 300

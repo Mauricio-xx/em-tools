@@ -1,0 +1,26 @@
+# MIM capacitor 30 um x 15 um, IHP SG13G2, drawn by make_mim.py. No measurement: the plate formula is the reference,
+# eps0 * 4.1 * 450 um2 / 24.3 nm = 672 fF, and the fringe adds a few fF.
+kind = "capacitor"
+gds = "mim.gds"
+stack = "gds2palace:SG13G2_FEM_200um.xml"
+compare = [1, 5, 10]
+
+[sweep]
+start = 1
+stop = 10
+points = 10
+
+[[port]]
+number = 1
+segment = [[-30, 0.5], [-30, 14.5]]
+from = "SUBGND"
+to = "Metal5"
+
+[[port]]
+number = 2
+segment = [[60, 0.5], [60, 14.5]]
+from = "SUBGND"
+to = "TopMetal1"
+
+[mom25d]
+mesh = "film"  # the bottom plate extends only 1 um beyond the top one

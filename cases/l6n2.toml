@@ -1,0 +1,27 @@
+# Measured inductor: 4 turns, about 5 nH, IHP SG13G2 (gds2palace, more_accurate_models_L6n2_v5).
+kind = "inductor"
+gds = "fetched/l6n2/layout.gds"
+cell = "L_6n2"
+stack = "gds2palace:SG13G2_FEM_200um.xml"
+compare = [1, 3, 5, 8]
+
+[sweep]
+start = 0.5
+stop = 14
+points = 28
+
+[[port]]
+number = 1
+layer = 201
+from = "SUBGND"
+to = "TopMetal1"
+
+[[port]]
+number = 2
+layer = 202
+from = "SUBGND"
+to = "TopMetal1"
+
+[reference]
+measured = "fetched/l6n2/ihp.s2p"
+palace_author = "fetched/l6n2/palace.s2p"

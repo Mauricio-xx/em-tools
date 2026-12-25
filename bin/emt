@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Runs emt in its container: no network, a limited share of the machine, and only the files of the case visible.
+
+EMT_CPUS (4), EMT_MEMORY (16g) and EMT_IMAGE (em-tools) change the defaults.
+"""
+import os
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+args = sys.argv[1:]
+if len(args) < 2 or args[0].startswith("-"):
+    sys.exit(subprocess.run(["docker", "run", "--rm", os.environ.get("EMT_IMAGE", "em-tools"), *(args or ["--help"])]).returncode)
+case = Path(args[1]).resolve()
+raw = tomllib.loads(case.read_text())
+out = Path(args[args.index("--out") + 1] if "--out" in args else "out").resolve()
+out.mkdir(parents=True, exist_ok=True)
+cache = Path.home() / ".cache/em-tools"
+cache.mkdir(parents=True, exist_ok=True)
+read = {case, (case.parent / raw["gds"]).resolve(), *((case.parent / x).resolve() for x in raw.get("reference", {}).values())}
+if not raw["stack"].startswith("gds2palace:"):
+    read.add((case.parent / raw["stack"]).resolve())
+if args[0] == "import":
+    args[2] = str(Path(args[2]).resolve())
+    read.add(Path(args[2]))
+missing = [str(x) for x in read if not x.exists()]
+if missing:
+    sys.exit("not found: " + ", ".join(missing) + "\nThe open cases are fetched with cases/fetch.sh")
+cpus = os.environ.get("EMT_CPUS", "4")
+cmd = ["docker", "run", "--init", "--rm", "--network", "none", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+       "--cpus", cpus, "--memory", os.environ.get("EMT_MEMORY", "16g"), "--user", f"{os.getuid()}:{os.getgid()}"]
+for name in ("OMP_NUM_THREADS", "NUMBA_NUM_THREADS", "OPENBLAS_NUM_THREADS", "RAYON_NUM_THREADS"):
+    cmd += ["-e", f"{name}={cpus}"]
+for x in sorted(read):
+    cmd += ["-v", f"{x}:{x}:ro"]
+cmd += ["-v", f"{out}:{out}", "-v", f"{cache}:/cache", "-w", str(out)]
+rest = [str(case) if k == 1 else a for k, a in enumerate(args)]
+if "--out" in rest:
+    rest[rest.index("--out") + 1] = str(out)
+else:
+    rest += ["--out", str(out)]
+sys.exit(subprocess.run([*cmd, os.environ.get("EMT_IMAGE", "em-tools"), *rest]).returncode)

@@ -1,0 +1,26 @@
+# Measured microstrip line: TopMetal2 over Metal1, 880 um long, IHP SG13G2.
+kind = "line"
+gds = "fetched/line880/layout.gds"
+stack = "gds2palace:SG13G2_FEM_200um.xml"
+compare = [2, 10, 30, 60]
+
+[sweep]
+start = 2
+stop = 60
+points = 30
+
+[[port]]
+number = 1
+segment = [[-440, -7.5], [-440, 7.5]]
+from = "Metal1"
+to = "TopMetal2"
+
+[[port]]
+number = 2
+segment = [[440, -7.5], [440, 7.5]]
+from = "Metal1"
+to = "TopMetal2"
+
+[reference]
+measured = "fetched/line880/ihp.s2p"
+palace_suite = "fetched/line880/reference.s2p"
