@@ -13,7 +13,7 @@ repository has the tested accuracy of each tool; read its tables before trusting
 - Coil, transformer or line on SG13G2 or a similar flat stack, many variants: **mom25d**, mesh `normal`, or `fine` for traces
   of a few um. Seconds to a minute.
 - The variant that goes to layout, and any structure type not in the README tables: **Palace** with solid metal.
-- MIM capacitor: the plate formula or Palace. No 2.5D tool here gets it right (against the plate formula mom25d is 28 % low on its
+- MIM capacitor: the plate formula or Palace. No 2.5D tool gets it right through this kit (against the plate formula mom25d is 28 % low on its
   `film` mesh, RustEMS 95 %).
 - Coupling between pads through the silicon: **mom25d**, within 4 % in C and 8 % in G of Palace from 0.1 to 1 GHz on one pair of pads.
 - RustEMS: only a second opinion. It was right on a line and on a small two-turn coil, wrong without a warning on the 6 nH coil and

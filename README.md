@@ -91,8 +91,10 @@ against each other, so no limit applies:
 | mom25d fine | 2 s | 168, 122, 30.4 fF | 39.4, 107.2, 253 uS | C -1 to -3 %, G -1 to -7 % |
 | RustEMS | 1 s | 192, 137, 34.7 fF | 46.4, 124.0, 289 uS | C +11 to +12 %, G +9 to +13 % |
 
-MIM capacitor, `mim`, 30 x 15 um, at 1 GHz. The plate formula gives 672 fF. Palace was run on one mesh only. **No 2.5D tool is
-usable here:**
+With `backside = "ground"` added to the case, mom25d stays within 5 % of Palace in C and 6 % in G.
+
+MIM capacitor, `mim`, 30 x 15 um, at 1 GHz. The plate formula gives 672 fF. Palace was run on one mesh only. **No 2.5D tool
+gives a usable value here:**
 
 | Result | Time | C |
 |---|---|---|
@@ -101,8 +103,12 @@ usable here:**
 | mom25d fast | 2 s | 417 fF |
 | RustEMS | 1 s | 36 fF |
 
-circuitRF is right on the line but slow: about 40 s a frequency there. It did not finish one frequency of `l6n2` in 15 minutes or of `l2n0` in 10, and refuses `transformer` in 16 GB
-(30,031 unknowns). In our set-up a port across a gap read as a short, so em-tools does not offer that port for circuitRF.
+circuitRF agrees on the line at about 40 s a frequency. It did not finish one frequency of `l6n2` in 15 minutes or of `l2n0` in 10,
+and refused `transformer` in 16 GB (30,031 unknowns). Our machine was shared and busy, so take the times as an order of magnitude.
+em-tools does not offer a port across a gap for circuitRF: ours read as a short.
+
+These are results of each tool **through the adapters of this repository**. The failures of RustEMS and circuitRF have not been
+reviewed by their authors, and a better set-up may exist; corrections are welcome.
 
 ## Known problems
 
@@ -110,7 +116,9 @@ circuitRF is right on the line but slow: about 40 s a frequency there. It did no
   the small ideal ground plate drawn in these cases: the
   [study of the author](https://github.com/VolkerMuehlhaus/gds2palace_ihp_sg13g2/tree/main/more_examples/measured_vs_simulated/more_accurate_models_L6n2_v5)
   goes from 39 % to 13 % with a ground as large as the test frame. Draw the real ground if you need this number.
-- RustEMS gave wrong results without a warning on `l6n2` and `mim`, and refuses `transformer` as disconnected metal.
+- RustEMS through this adapter is far from the reference on `l6n2` and `mim` without a warning, and refuses `transformer` as
+  disconnected metal. We have not found out why. Its documentation lists MIM capacitors as supported, so our set-up may be the cause.
+- mom25d is over the L limit on `l2n0` and over the phase limit on `line880` with every mesh; a finer mesh does not help.
 - Palace with hollow metal (`metal = "surface"`) gives too little resistance on narrow traces. The cases use solid metal.
 
 ## Data
