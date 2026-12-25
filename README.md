@@ -50,6 +50,7 @@ Coils and transformer. L is read at half the resonance.
 |---|---|---|---|---|---|
 | `l6n2`, coil, against the measurement: Q 15.96 at 4.8 GHz, resonance 11.1 GHz | Palace, author's run, flat stack as here | | **+7.9 %** | -6.3 % | -9.4 % |
 | | Palace, author's run, real passivation | | +1.9 % | -2.2 % | -2.1 % |
+| | Palace, this kit, flat stack, `EMT_MEMORY=30g` | 534 s | **+7.3 %** | -5.3 % | -9.2 % |
 | | mom25d normal | 5 s | +4.1 % | -2.2 % | -4.3 % |
 | | mom25d fine | 11 s | **+5.4 %** | -5.0 % | -5.9 % |
 | | mom25d fast | 3 s | **+5.4 %** | +6.6 % | -6.7 % |
@@ -64,7 +65,9 @@ Coils and transformer. L is read at half the resonance.
 | | RustEMS | | refused | | |
 
 The coupling k of the transformer is within 0.016 up to 30 GHz on every mesh. A flat stack leaves out the valleys of the
-passivation between the traces, which is worth several percent in L and resonance on `l6n2`: compare its two Palace rows.
+passivation between the traces, which is worth several percent in L and resonance on `l6n2`: compare the two Palace
+runs of the author. On the same flat stack mom25d reads about 3 % less L than Palace, so part of its better agreement with the
+measurement there is two errors that cancel.
 
 Line, `line880`, 880 um of TopMetal2 over Metal1, against the measurement:
 
